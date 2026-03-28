@@ -1,6 +1,1 @@
-# gradient-boost
-Gradient Boosting regressor from scratch. Zero dependencies.
-## Usage
-```bash
-python3 gradient_boost.py --demo
-```
+# gradient-boost\n\nZero-dependency Python implementation.\n\n## Usage\n\n```bash\npython3 gradient_boost.py\n```\n
