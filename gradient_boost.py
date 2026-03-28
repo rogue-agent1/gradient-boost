@@ -1,44 +1,37 @@
 #!/usr/bin/env python3
-"""Gradient Boosting — zero-dep implementation."""
-import math, random
-
-def mse(y,p): return sum((yi-pi)**2 for yi,pi in zip(y,p))/len(y)
-
+"""gradient_boost - Gradient boosting with decision stumps."""
+import sys, random
 class Stump:
-    def __init__(self): self.f=0;self.v=0;self.left=0;self.right=0
-    def predict(self,x): return self.left if x[self.f]<=self.v else self.right
-
+    def __init__(self): self.feature=0; self.threshold=0; self.left_val=0; self.right_val=0
+    def predict(self, x): return self.left_val if x[self.feature]<=self.threshold else self.right_val
 def fit_stump(X, residuals):
-    best=float('inf'); s=Stump()
+    best = Stump(); best_loss = float('inf')
     for f in range(len(X[0])):
-        vals=sorted(set(r[f] for r in X))
-        for i in range(len(vals)-1):
-            v=(vals[i]+vals[i+1])/2
-            li=[r for x,r in zip(X,residuals) if x[f]<=v]
-            ri=[r for x,r in zip(X,residuals) if x[f]>v]
-            if not li or not ri: continue
-            lm=sum(li)/len(li); rm=sum(ri)/len(ri)
-            err=sum((r-lm)**2 for r in li)+sum((r-rm)**2 for r in ri)
-            if err<best: best=err; s.f=f; s.v=v; s.left=lm; s.right=rm
-    return s
-
-class GradientBoosting:
-    def __init__(self, n_estimators=50, lr=0.1):
-        self.n_est=n_estimators; self.lr=lr; self.trees=[]; self.base=0
-    def fit(self, X, y):
-        self.base=sum(y)/len(y); preds=[self.base]*len(y)
-        for _ in range(self.n_est):
-            residuals=[yi-pi for yi,pi in zip(y,preds)]
-            tree=fit_stump(X,residuals); self.trees.append(tree)
-            preds=[p+self.lr*tree.predict(x) for p,x in zip(preds,X)]
-    def predict(self, X):
-        return [self.base+sum(self.lr*t.predict(x) for t in self.trees) for x in X]
-
+        vals = sorted(set(row[f] for row in X))
+        for v in vals:
+            l = [residuals[i] for i in range(len(X)) if X[i][f]<=v]
+            r = [residuals[i] for i in range(len(X)) if X[i][f]>v]
+            if not l or not r: continue
+            lm, rm = sum(l)/len(l), sum(r)/len(r)
+            loss = sum((residuals[i]-lm)**2 for i in range(len(X)) if X[i][f]<=v) +                    sum((residuals[i]-rm)**2 for i in range(len(X)) if X[i][f]>v)
+            if loss < best_loss:
+                best_loss=loss; best.feature=f; best.threshold=v; best.left_val=lm; best.right_val=rm
+    return best
+def gradient_boost(X, Y, n_trees=50, lr=0.1):
+    mean_y = sum(Y)/len(Y); stumps = []; predictions = [mean_y]*len(Y)
+    for t in range(n_trees):
+        residuals = [Y[i]-predictions[i] for i in range(len(Y))]
+        stump = fit_stump(X, residuals); stumps.append(stump)
+        for i in range(len(Y)): predictions[i] += lr * stump.predict(X[i])
+        if t%10==0:
+            mse = sum((Y[i]-predictions[i])**2 for i in range(len(Y)))/len(Y)
+            print(f"Tree {t}: MSE={mse:.4f}")
+    return mean_y, stumps, lr
 if __name__=="__main__":
     random.seed(42)
-    X=[[x/10] for x in range(100)]
-    y=[math.sin(x[0])+random.gauss(0,0.1) for x in X]
-    gb=GradientBoosting(n_estimators=100,lr=0.3); gb.fit(X,y)
-    preds=gb.predict(X)
-    print(f"MSE: {mse(y,preds):.6f}")
-    for i in range(0,100,20): print(f"  x={X[i][0]:.1f} true={y[i]:.3f} pred={preds[i]:.3f}")
+    X = [[x] for x in [random.uniform(-5,5) for _ in range(100)]]
+    Y = [x[0]**2 + random.gauss(0,1) for x in X]
+    mean_y, stumps, lr = gradient_boost(X, Y)
+    preds = [mean_y + lr*sum(s.predict(x) for s in stumps) for x in X]
+    mse = sum((y-p)**2 for y,p in zip(Y,preds))/len(Y)
+    print(f"Final MSE: {mse:.4f}")

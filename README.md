@@ -1,1 +1,11 @@
-# gradient-boost\n\nZero-dependency Python implementation.\n\n## Usage\n\n```bash\npython3 gradient_boost.py\n```\n
+# gradient-boost
+
+Gradient boosting regressor (stumps).
+
+Zero dependencies. Python 3.8+.
+
+## Usage
+
+```bash
+python3 gradient_boost.py --help
+```
